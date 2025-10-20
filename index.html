@@ -1,0 +1,816 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Heart, Coffee, MessageCircle, Moon, Sun, Globe } from 'lucide-react';
+
+const Eden = () => {
+  const [currentView, setCurrentView] = useState('globe');
+  const [selectedFriend, setSelectedFriend] = useState(null);
+  const [showPostDialog, setShowPostDialog] = useState(false);
+  const [myStatus, setMyStatus] = useState('online');
+  const [myFeeling, setMyFeeling] = useState('');
+  const [myFeelingInput, setMyFeelingInput] = useState('');
+  const [userLocation, setUserLocation] = useState({ lat: 34.0, lon: -118.2 }); // Default LA
+  const containerRef = useRef(null);
+  const sceneDataRef = useRef(null);
+
+  // Get user's location on mount
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            lat: position.coords.latitude,
+            lon: position.coords.longitude
+          });
+          console.log('Location found:', position.coords.latitude, position.coords.longitude);
+        },
+        (error) => {
+          console.log('Location access denied or unavailable, using default location');
+          // Keep default location (LA)
+        }
+      );
+    }
+  }, []);
+
+  const friends = [
+    { id: 0, name: 'You', status: 'online', feeling: '', lat: userLocation.lat, lon: userLocation.lon, color: '#10b981', isUser: true },
+    { id: 1, name: 'Sarah', status: 'needs-chat', feeling: 'I could use a coffee and good conversation', lat: 40.7, lon: -74.0, color: '#f59e0b' },
+    { id: 2, name: 'Marcus', status: 'tired', feeling: 'Feeling exhausted today', lat: 51.5, lon: -0.1, color: '#60a5fa' },
+    { id: 3, name: 'Lily', status: 'online', feeling: 'Just enjoying the evening', lat: 35.6, lon: 139.6, color: '#4ade80' },
+    { id: 4, name: 'Ahmed', status: 'offline', feeling: '', lat: 25.2, lon: 55.2, color: '#6b7280' },
+    { id: 5, name: 'Sofia', status: 'needs-chat', feeling: 'Would love to catch up with someone', lat: -33.8, lon: 151.2, color: '#f59e0b' },
+    { id: 6, name: 'James', status: 'online', feeling: 'Free for a walk if anyone wants to join', lat: 37.7, lon: -122.4, color: '#4ade80' },
+    { id: 7, name: 'Priya', status: 'offline', feeling: '', lat: 19.0, lon: 72.8, color: '#6b7280' },
+    { id: 8, name: 'Emma', status: 'tired', feeling: 'Long day, just relaxing', lat: 48.8, lon: 2.3, color: '#60a5fa' }
+  ];
+
+  const wonderClips = [
+    { title: 'The Wonder of Connection', description: 'A moment of human connection across distance' },
+    { title: 'Beauty in Simplicity', description: 'Finding joy in the everyday' },
+    { title: 'The Magic Hour', description: 'Golden light painting the world anew' }
+  ];
+
+  useEffect(() => {
+    const allOffline = friends.every(f => f.status === 'offline');
+    if (allOffline) {
+      setTimeout(() => setCurrentView('wonder'), 2000);
+    } else {
+      setCurrentView('globe');
+    }
+  }, [friends]);
+
+  useEffect(() => {
+    if (currentView !== 'globe' || !containerRef.current) return;
+
+    const loadThreeJS = () => {
+      if (window.THREE) {
+        initScene();
+      } else {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+        script.async = true;
+        script.onload = () => initScene();
+        document.head.appendChild(script);
+      }
+    };
+
+    const initScene = () => {
+      const THREE = window.THREE;
+      const container = containerRef.current;
+      
+      // Create canvas
+      const canvas = document.createElement('canvas');
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      canvas.style.display = 'block';
+      container.appendChild(canvas);
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      // Setup scene
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x000000);
+
+      // Setup camera
+      const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+      camera.position.z = 3;
+
+      // Setup renderer
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Create Milky Way background
+      const starGeometry = new THREE.BufferGeometry();
+      const starCount = 10000;
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+      
+      for (let i = 0; i < starCount; i++) {
+        // Random position in a large sphere
+        const radius = 50 + Math.random() * 50;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+        
+        positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = radius * Math.cos(phi);
+        
+        // Milky Way colors (whites, blues, purples)
+        const colorChoice = Math.random();
+        if (colorChoice < 0.6) {
+          // White/yellow stars
+          colors[i * 3] = 1;
+          colors[i * 3 + 1] = 0.9 + Math.random() * 0.1;
+          colors[i * 3 + 2] = 0.8 + Math.random() * 0.2;
+        } else if (colorChoice < 0.8) {
+          // Blue stars
+          colors[i * 3] = 0.6 + Math.random() * 0.4;
+          colors[i * 3 + 1] = 0.7 + Math.random() * 0.3;
+          colors[i * 3 + 2] = 1;
+        } else {
+          // Purple/pink stars
+          colors[i * 3] = 0.8 + Math.random() * 0.2;
+          colors[i * 3 + 1] = 0.6 + Math.random() * 0.3;
+          colors[i * 3 + 2] = 0.9 + Math.random() * 0.1;
+        }
+      }
+      
+      starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      starGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      
+      const starMaterial = new THREE.PointsMaterial({
+        size: 0.5,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.4,
+        sizeAttenuation: true
+      });
+      
+      const starField = new THREE.Points(starGeometry, starMaterial);
+      scene.add(starField);
+
+      // Create globe base (solid dark sphere)
+      const globeGeometry = new THREE.SphereGeometry(1, 64, 64);
+      const globeMaterial = new THREE.MeshBasicMaterial({
+        color: 0x0a0e1a,
+        transparent: false
+      });
+      const globe = new THREE.Mesh(globeGeometry, globeMaterial);
+      scene.add(globe);
+
+      // Create detailed continent map using canvas
+      const continentCanvas = document.createElement('canvas');
+      continentCanvas.width = 4096;
+      continentCanvas.height = 2048;
+      const ctx = continentCanvas.getContext('2d');
+      
+      // Dark ocean background
+      ctx.fillStyle = '#0a0e1a';
+      ctx.fillRect(0, 0, continentCanvas.width, continentCanvas.height);
+      
+      // Style for continents
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 4;
+      
+      // Helper to convert lat/lon to canvas x/y
+      const scale = continentCanvas.width / 360;
+      const toX = (lon) => ((lon + 180) * scale);
+      const toY = (lat) => ((90 - lat) * scale);
+      
+      // North America
+      ctx.beginPath();
+      ctx.moveTo(toX(-170), toY(65));
+      ctx.lineTo(toX(-130), toY(70));
+      ctx.lineTo(toX(-100), toY(70));
+      ctx.lineTo(toX(-80), toY(60));
+      ctx.lineTo(toX(-70), toY(45));
+      ctx.lineTo(toX(-80), toY(25));
+      ctx.lineTo(toX(-110), toY(20));
+      ctx.lineTo(toX(-115), toY(32));
+      ctx.lineTo(toX(-125), toY(40));
+      ctx.lineTo(toX(-140), toY(50));
+      ctx.lineTo(toX(-165), toY(60));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // South America
+      ctx.beginPath();
+      ctx.moveTo(toX(-80), toY(12));
+      ctx.lineTo(toX(-70), toY(10));
+      ctx.lineTo(toX(-35), toY(-5));
+      ctx.lineTo(toX(-40), toY(-20));
+      ctx.lineTo(toX(-55), toY(-35));
+      ctx.lineTo(toX(-70), toY(-50));
+      ctx.lineTo(toX(-75), toY(-30));
+      ctx.lineTo(toX(-80), toY(-10));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Africa
+      ctx.beginPath();
+      ctx.moveTo(toX(-10), toY(35));
+      ctx.lineTo(toX(30), toY(30));
+      ctx.lineTo(toX(50), toY(15));
+      ctx.lineTo(toX(50), toY(-10));
+      ctx.lineTo(toX(40), toY(-35));
+      ctx.lineTo(toX(20), toY(-35));
+      ctx.lineTo(toX(15), toY(-20));
+      ctx.lineTo(toX(10), toY(0));
+      ctx.lineTo(toX(0), toY(15));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Europe
+      ctx.beginPath();
+      ctx.moveTo(toX(-10), toY(60));
+      ctx.lineTo(toX(10), toY(70));
+      ctx.lineTo(toX(30), toY(70));
+      ctx.lineTo(toX(40), toY(60));
+      ctx.lineTo(toX(30), toY(45));
+      ctx.lineTo(toX(10), toY(40));
+      ctx.lineTo(toX(0), toY(50));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Asia
+      ctx.beginPath();
+      ctx.moveTo(toX(40), toY(75));
+      ctx.lineTo(toX(80), toY(75));
+      ctx.lineTo(toX(120), toY(70));
+      ctx.lineTo(toX(145), toY(60));
+      ctx.lineTo(toX(150), toY(45));
+      ctx.lineTo(toX(140), toY(20));
+      ctx.lineTo(toX(100), toY(5));
+      ctx.lineTo(toX(70), toY(10));
+      ctx.lineTo(toX(50), toY(25));
+      ctx.lineTo(toX(45), toY(40));
+      ctx.lineTo(toX(50), toY(55));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Australia
+      ctx.beginPath();
+      ctx.moveTo(toX(115), toY(-10));
+      ctx.lineTo(toX(155), toY(-10));
+      ctx.lineTo(toX(155), toY(-35));
+      ctx.lineTo(toX(140), toY(-40));
+      ctx.lineTo(toX(115), toY(-35));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Greenland
+      ctx.beginPath();
+      ctx.moveTo(toX(-70), toY(80));
+      ctx.lineTo(toX(-20), toY(83));
+      ctx.lineTo(toX(-20), toY(70));
+      ctx.lineTo(toX(-50), toY(60));
+      ctx.lineTo(toX(-70), toY(65));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Antarctica (bottom)
+      ctx.fillRect(0, toY(-65), continentCanvas.width, continentCanvas.height - toY(-65));
+      
+      const texture = new THREE.CanvasTexture(continentCanvas);
+      const continentGeometry = new THREE.SphereGeometry(1.005, 64, 64);
+      const continentMaterial = new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: false
+      });
+      const continentMesh = new THREE.Mesh(continentGeometry, continentMaterial);
+      globe.add(continentMesh);
+
+      // Add lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+      scene.add(ambientLight);
+
+      // Arrays to store objects
+      const friendPoints = [];
+      const connectionLines = [];
+      const friendData = [];
+      let userMessageSprite = null;
+
+      // Function to create text sprite
+      const createTextSprite = (text, color = '#ffffff') => {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        canvas.width = 512;
+        canvas.height = 128;
+        
+        context.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        context.roundRect(10, 10, canvas.width - 20, canvas.height - 20, 20);
+        context.fill();
+        
+        context.font = 'bold 32px Arial';
+        context.fillStyle = color;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        
+        const maxWidth = canvas.width - 40;
+        const words = text.split(' ');
+        let line = '';
+        const lines = [];
+        
+        words.forEach(word => {
+          const testLine = line + word + ' ';
+          const metrics = context.measureText(testLine);
+          if (metrics.width > maxWidth && line !== '') {
+            lines.push(line);
+            line = word + ' ';
+          } else {
+            line = testLine;
+          }
+        });
+        lines.push(line);
+        
+        const lineHeight = 36;
+        const startY = canvas.height / 2 - ((lines.length - 1) * lineHeight) / 2;
+        
+        lines.forEach((line, i) => {
+          context.fillText(line.trim(), canvas.width / 2, startY + i * lineHeight);
+        });
+        
+        const texture = new THREE.Texture(canvas);
+        texture.needsUpdate = true;
+        
+        const spriteMaterial = new THREE.SpriteMaterial({ 
+          map: texture,
+          transparent: true
+        });
+        const sprite = new THREE.Sprite(spriteMaterial);
+        sprite.scale.set(0.8, 0.2, 1);
+        
+        return sprite;
+      };
+
+      // Create friend points
+      friends.forEach(friend => {
+        // Convert lat/lon to 3D position
+        const phi = (90 - friend.lat) * (Math.PI / 180);
+        const theta = (friend.lon + 180) * (Math.PI / 180);
+        const radius = 1.02;
+
+        const x = -(radius * Math.sin(phi) * Math.cos(theta));
+        const y = radius * Math.cos(phi);
+        const z = radius * Math.sin(phi) * Math.sin(theta);
+
+        friendData.push({ x, y, z, friend });
+
+        // Create point
+        const pointGeometry = new THREE.SphereGeometry(0.03, 16, 16);
+        const pointMaterial = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(friend.color)
+        });
+        const point = new THREE.Mesh(pointGeometry, pointMaterial);
+        point.position.set(x, y, z);
+        point.userData = { friendId: friend.id };
+        globe.add(point); // Add to globe instead of scene
+        friendPoints.push({ mesh: point, friend });
+
+        // Add glow for online friends
+        if (friend.status !== 'offline') {
+          const glowGeometry = new THREE.SphereGeometry(0.05, 16, 16);
+          const glowMaterial = new THREE.MeshBasicMaterial({
+            color: new THREE.Color(friend.color),
+            transparent: true,
+            opacity: 0.4
+          });
+          const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+          glow.position.set(x, y, z);
+          globe.add(glow); // Add to globe instead of scene
+        }
+
+        // Add message sprite for user if they have a feeling
+        if (friend.isUser && myFeeling) {
+          const sprite = createTextSprite(myFeeling, friend.color);
+          const offset = 0.3;
+          const nx = x / radius;
+          const ny = y / radius;
+          const nz = z / radius;
+          sprite.position.set(x + nx * offset, y + ny * offset, z + nz * offset);
+          globe.add(sprite); // Add to globe instead of scene
+          userMessageSprite = sprite;
+        }
+      });
+
+      // Create connection lines
+      for (let i = 0; i < friendData.length; i++) {
+        for (let j = i + 1; j < friendData.length; j++) {
+          const p1 = friendData[i];
+          const p2 = friendData[j];
+
+          // Calculate distance
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dz = p2.z - p1.z;
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+          // Opacity based on distance (closer = more visible)
+          const maxDist = 4;
+          const opacity = Math.max(0.05, Math.min(0.5, (maxDist - dist) / maxDist * 0.5));
+
+          // Create curved line along sphere surface
+          const points = [];
+          const numSegments = 20; // Number of segments for smooth curve
+          
+          // Convert positions to vectors
+          const v1 = new THREE.Vector3(p1.x, p1.y, p1.z);
+          const v2 = new THREE.Vector3(p2.x, p2.y, p2.z);
+          
+          // Create points along great circle arc on sphere surface
+          for (let k = 0; k <= numSegments; k++) {
+            const t = k / numSegments;
+            
+            // Spherical interpolation (slerp)
+            const v = v1.clone().lerp(v2, t);
+            
+            // Project back onto sphere surface at radius 1.02
+            v.normalize().multiplyScalar(1.02);
+            
+            points.push(v);
+          }
+          
+          const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
+          const lineMaterial = new THREE.LineBasicMaterial({
+            color: 0x60a5fa,
+            transparent: true,
+            opacity: opacity
+          });
+          const line = new THREE.Line(lineGeometry, lineMaterial);
+          line.userData = { 
+            baseOpacity: opacity, 
+            phase: Math.random() * Math.PI * 2 
+          };
+          globe.add(line); // Add to globe instead of scene
+          connectionLines.push(line);
+        }
+      }
+
+      // Mouse interaction
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      let isDragging = false;
+      let previousMousePosition = { x: 0, y: 0 };
+      const autoRotationSpeed = 0.001;
+
+      canvas.style.cursor = 'grab';
+
+      const onCanvasClick = (event) => {
+        if (isDragging) return; // Don't trigger click if we were dragging
+        
+        const rect = canvas.getBoundingClientRect();
+        mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        
+        // Raycast against friend point meshes (which are now children of globe)
+        const meshes = friendPoints.map(fp => fp.mesh);
+        const intersects = raycaster.intersectObjects(meshes, false);
+
+        if (intersects.length > 0) {
+          const clickedPoint = friendPoints.find(fp => fp.mesh === intersects[0].object);
+          if (clickedPoint && clickedPoint.friend.status !== 'offline') {
+            setSelectedFriend(clickedPoint.friend);
+          }
+        }
+      };
+
+      const onMouseDown = (event) => {
+        isDragging = true;
+        canvas.style.cursor = 'grabbing';
+        previousMousePosition = {
+          x: event.clientX,
+          y: event.clientY
+        };
+      };
+
+      const onMouseMove = (event) => {
+        if (!isDragging) return;
+
+        const deltaMove = {
+          x: event.clientX - previousMousePosition.x,
+          y: event.clientY - previousMousePosition.y
+        };
+
+        // Rotate globe based on mouse movement
+        globe.rotation.y += deltaMove.x * 0.005;
+        globe.rotation.x += deltaMove.y * 0.005;
+
+        previousMousePosition = {
+          x: event.clientX,
+          y: event.clientY
+        };
+      };
+
+      const onMouseUp = () => {
+        isDragging = false;
+        canvas.style.cursor = 'grab';
+      };
+
+      canvas.addEventListener('click', onCanvasClick);
+      canvas.addEventListener('mousedown', onMouseDown);
+      canvas.addEventListener('mousemove', onMouseMove);
+      canvas.addEventListener('mouseup', onMouseUp);
+      canvas.addEventListener('mouseleave', onMouseUp);
+
+      // Resize handler
+      const onWindowResize = () => {
+        const newWidth = container.clientWidth;
+        const newHeight = container.clientHeight;
+        camera.aspect = newWidth / newHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(newWidth, newHeight);
+      };
+
+      window.addEventListener('resize', onWindowResize);
+
+      // Animation loop
+      let animationId;
+      const animate = () => {
+        animationId = requestAnimationFrame(animate);
+
+        // Auto-rotate globe only when not dragging
+        if (!isDragging) {
+          globe.rotation.y += autoRotationSpeed;
+        }
+
+        // Shimmer connection lines
+        const time = Date.now() * 0.002;
+        connectionLines.forEach(line => {
+          const shimmer = Math.sin(time + line.userData.phase) * 0.2;
+          line.material.opacity = line.userData.baseOpacity + shimmer;
+        });
+
+        // Pulse friend points
+        friendPoints.forEach((fp, idx) => {
+          if (fp.friend.status !== 'offline') {
+            const scale = 1 + Math.sin(time + idx) * 0.15;
+            fp.mesh.scale.set(scale, scale, scale);
+          }
+        });
+
+        renderer.render(scene, camera);
+      };
+
+      animate();
+
+      // Store cleanup data
+      sceneDataRef.current = {
+        canvas,
+        container,
+        animationId,
+        cleanup: () => {
+          cancelAnimationFrame(animationId);
+          canvas.removeEventListener('click', onCanvasClick);
+          canvas.removeEventListener('mousedown', onMouseDown);
+          canvas.removeEventListener('mousemove', onMouseMove);
+          canvas.removeEventListener('mouseup', onMouseUp);
+          canvas.removeEventListener('mouseleave', onMouseUp);
+          window.removeEventListener('resize', onWindowResize);
+          container.removeChild(canvas);
+        }
+      };
+    };
+
+    loadThreeJS();
+
+    // Cleanup
+    return () => {
+      if (sceneDataRef.current) {
+        sceneDataRef.current.cleanup();
+        sceneDataRef.current = null;
+      }
+    };
+  }, [currentView, friends, myFeeling, userLocation]);
+
+  const handleShareFeeling = () => {
+    if (myFeelingInput.trim()) {
+      setMyFeeling(myFeelingInput.trim());
+      setMyFeelingInput('');
+      setShowPostDialog(false);
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch(status) {
+      case 'online': return 'bg-green-400';
+      case 'needs-chat': return 'bg-amber-400';
+      case 'tired': return 'bg-blue-400';
+      default: return 'bg-gray-400';
+    }
+  };
+
+  const getStatusIcon = (status) => {
+    switch(status) {
+      case 'online': return <Sun className="w-4 h-4" />;
+      case 'needs-chat': return <MessageCircle className="w-4 h-4" />;
+      case 'tired': return <Moon className="w-4 h-4" />;
+      default: return <Globe className="w-4 h-4" />;
+    }
+  };
+
+  return (
+    <div className="w-full h-screen bg-slate-950 text-white overflow-hidden">
+      {currentView === 'globe' && (
+        <div className="relative w-full h-full">
+          <div ref={containerRef} className="w-full h-full" />
+          
+          <div className="absolute top-6 left-6 right-6 pointer-events-none">
+            <div className="flex items-center justify-between pointer-events-auto">
+              <div>
+                <h1 className="text-3xl font-light tracking-wide">Eden</h1>
+                <p className="text-sm text-slate-400 mt-1">Your constellation of connection</p>
+              </div>
+              <button
+                onClick={() => setShowPostDialog(true)}
+                className="bg-slate-800 hover:bg-slate-700 px-6 py-3 rounded-full transition-colors flex items-center gap-2"
+              >
+                <Heart className="w-5 h-5" />
+                Share a feeling
+              </button>
+            </div>
+          </div>
+
+          <div className="absolute top-24 left-1/2 transform -translate-x-1/2 pointer-events-none">
+            <div className="bg-slate-900/60 backdrop-blur-sm px-4 py-2 rounded-full text-xs text-slate-400">
+              Drag to explore • Auto-rotates when released
+            </div>
+          </div>
+
+          <div className="absolute bottom-6 left-6 right-6 pointer-events-none">
+            <div className="bg-slate-900/80 backdrop-blur-md rounded-2xl p-4 pointer-events-auto">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-medium text-slate-300">Your village</h3>
+                <span className="text-xs text-slate-500">
+                  {friends.filter(f => f.status !== 'offline').length} online
+                </span>
+              </div>
+              <div className="flex gap-3 overflow-x-auto pb-2">
+                {friends.map(friend => (
+                  <button
+                    key={friend.id}
+                    onClick={() => friend.status !== 'offline' && setSelectedFriend(friend)}
+                    disabled={friend.status === 'offline'}
+                    className={`flex-shrink-0 flex flex-col items-center gap-2 p-3 rounded-xl transition-all ${
+                      friend.status === 'offline' 
+                        ? 'opacity-40 cursor-not-allowed' 
+                        : 'hover:bg-slate-800 cursor-pointer'
+                    }`}
+                  >
+                    <div className={`w-12 h-12 rounded-full ${getStatusColor(friend.status)} flex items-center justify-center`}>
+                      {getStatusIcon(friend.status)}
+                    </div>
+                    <span className="text-xs">{friend.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {selectedFriend && (
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-auto" onClick={() => setSelectedFriend(null)}>
+              <div className="bg-slate-900 rounded-3xl p-8 max-w-md w-full" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center gap-4 mb-6">
+                  <div className={`w-16 h-16 rounded-full ${getStatusColor(selectedFriend.status)} flex items-center justify-center`}>
+                    {getStatusIcon(selectedFriend.status)}
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-medium">{selectedFriend.name}</h3>
+                    <p className="text-sm text-slate-400 capitalize">{selectedFriend.status.replace('-', ' ')}</p>
+                  </div>
+                </div>
+                
+                {selectedFriend.feeling && (
+                  <div className="bg-slate-800 rounded-2xl p-6 mb-6">
+                    <p className="text-slate-200 leading-relaxed">{selectedFriend.feeling}</p>
+                  </div>
+                )}
+                
+                <div className="flex gap-3">
+                  <button className="flex-1 bg-blue-600 hover:bg-blue-700 py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+                    <MessageCircle className="w-5 h-5" />
+                    Send message
+                  </button>
+                  <button className="flex-1 bg-slate-800 hover:bg-slate-700 py-3 rounded-xl transition-colors flex items-center justify-center gap-2">
+                    <Coffee className="w-5 h-5" />
+                    Meet up
+                  </button>
+                </div>
+                
+                <button
+                  onClick={() => setSelectedFriend(null)}
+                  className="w-full mt-4 text-slate-400 hover:text-white py-2 transition-colors"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+
+          {showPostDialog && (
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 pointer-events-auto" onClick={() => setShowPostDialog(false)}>
+              <div className="bg-slate-900 rounded-3xl p-8 max-w-md w-full" onClick={e => e.stopPropagation()}>
+                <h3 className="text-2xl font-light mb-6">Share with your village</h3>
+                
+                <div className="mb-6">
+                  <label className="block text-sm text-slate-400 mb-3">How are you feeling?</label>
+                  <textarea
+                    value={myFeelingInput}
+                    onChange={(e) => setMyFeelingInput(e.target.value)}
+                    className="w-full bg-slate-800 rounded-xl p-4 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    rows="4"
+                    placeholder="I'd love to get coffee and chat..."
+                  />
+                </div>
+                
+                <div className="mb-6">
+                  <label className="block text-sm text-slate-400 mb-3">Your status</label>
+                  <div className="grid grid-cols-3 gap-3">
+                    {['online', 'needs-chat', 'tired'].map(status => (
+                      <button
+                        key={status}
+                        onClick={() => setMyStatus(status)}
+                        className={`p-4 rounded-xl transition-all ${
+                          myStatus === status 
+                            ? 'bg-slate-700 ring-2 ring-blue-500' 
+                            : 'bg-slate-800 hover:bg-slate-700'
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-full ${getStatusColor(status)} flex items-center justify-center mx-auto mb-2`}>
+                          {getStatusIcon(status)}
+                        </div>
+                        <span className="text-xs capitalize">{status.replace('-', ' ')}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                
+                <div className="flex gap-3">
+                  <button 
+                    onClick={handleShareFeeling}
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={!myFeelingInput.trim()}
+                  >
+                    Share
+                  </button>
+                  <button
+                    onClick={() => setShowPostDialog(false)}
+                    className="flex-1 bg-slate-800 hover:bg-slate-700 py-3 rounded-xl transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {currentView === 'wonder' && (
+        <div className="w-full h-full flex flex-col items-center justify-center p-6">
+          <div className="max-w-2xl w-full text-center mb-12">
+            <h2 className="text-3xl font-light mb-4">Your village rests</h2>
+            <p className="text-slate-400">
+              While your friends are away, discover the wonder around you
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-6 max-w-4xl w-full">
+            {wonderClips.map((clip, idx) => (
+              <div key={idx} className="bg-slate-900 rounded-2xl overflow-hidden hover:scale-105 transition-transform cursor-pointer">
+                <div className="h-48 bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900 flex items-center justify-center">
+                  <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                    <div className="w-0 h-0 border-t-8 border-t-transparent border-l-12 border-l-white border-b-8 border-b-transparent ml-1"></div>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <h3 className="font-medium mb-2">{clip.title}</h3>
+                  <p className="text-sm text-slate-400">{clip.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <button
+            onClick={() => setCurrentView('globe')}
+            className="mt-12 text-slate-400 hover:text-white transition-colors"
+          >
+            Return to your village
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Eden;
