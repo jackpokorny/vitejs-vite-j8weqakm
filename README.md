@@ -1,73 +1,113 @@
-# React + TypeScript + Vite
+# Python Development Project
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A Python 3.x development project with modern tooling and best practices.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Python 3.8+ support
+- Automated testing with pytest
+- Code formatting with Black
+- Linting with Ruff
+- Type checking with mypy
+- Pre-configured development environment
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Prerequisites
 
-## Expanding the ESLint configuration
+- Python 3.8 or higher
+- pip (Python package installer)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Installation
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd <repository-name>
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+2. Create and activate a virtual environment:
+```bash
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
+
+3. Install development dependencies:
+```bash
+make install-dev
+# Or manually:
+pip install -r requirements-dev.txt
+```
+
+## Development
+
+### Running Tests
+
+Run the test suite with coverage:
+```bash
+make test
+# Or manually:
+pytest
+```
+
+### Code Formatting
+
+Format code with Black:
+```bash
+make format
+# Or manually:
+black .
+```
+
+### Linting
+
+Run linting checks:
+```bash
+make lint
+# Or manually:
+ruff check .
+mypy src
+```
+
+### Available Make Commands
+
+- `make help` - Show all available commands
+- `make install` - Install production dependencies
+- `make install-dev` - Install development dependencies
+- `make test` - Run tests with coverage
+- `make lint` - Run linting checks
+- `make format` - Format code with black
+- `make clean` - Remove build artifacts and cache files
+
+## Project Structure
+
+```
+.
+├── src/              # Source code
+│   ├── __init__.py
+│   └── example.py    # Example module
+├── tests/            # Test files
+│   ├── __init__.py
+│   └── test_example.py
+├── pyproject.toml    # Project configuration
+├── requirements.txt  # Production dependencies
+├── requirements-dev.txt  # Development dependencies
+├── Makefile          # Development tasks
+└── README.md         # This file
+```
+
+## Development Guidelines
+
+- **Default Language**: Python 3.x
+- All implementations should be in Python unless explicitly stated otherwise
+- Follow PEP 8 style guidelines (enforced by Black and Ruff)
+- Write tests for all new functionality
+- Maintain type hints for better code quality
+- Keep code coverage above 80%
+
+## Contributing
+
+1. Create a new branch for your feature
+2. Write tests for your changes
+3. Ensure all tests pass and linting checks succeed
+4. Submit a pull request
